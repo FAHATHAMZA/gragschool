@@ -30,6 +30,11 @@ https://templatemo.com/tm-557-grad-school
   </head>
 
 <body>
+  {% if messages %}
+    <div class="container" style="padding-top: 100px;">
+      {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
 
    
   <!--header-->
@@ -220,28 +225,15 @@ https://templatemo.com/tm-557-grad-school
             <div class="top-content">
               <h6>Register your free account and <em>get immediate</em> access to online courses</h6>
             </div>
-            <form id="contact" action="" method="get">
+            <form id="registration-form" action="{% url 'home' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="registration">
               <div class="row">
-                <div class="col-md-12">
-                  <fieldset>
-                    <input name="name" type="text" class="form-control" id="name" placeholder="Your Name" required="">
-                  </fieldset>
-                </div>
-                <div class="col-md-12">
-                  <fieldset>
-                    <input name="email" type="text" class="form-control" id="email" placeholder="Your Email" required="">
-                  </fieldset>
-                </div>
-                <div class="col-md-12">
-                  <fieldset>
-                    <input name="phone-number" type="text" class="form-control" id="phone-number" placeholder="Your Phone Number" required="">
-                  </fieldset>
-                </div>
-                <div class="col-md-12">
-                  <fieldset>
-                    <button type="submit" id="form-submit" class="button">Get it now</button>
-                  </fieldset>
-                </div>
+                <div class="col-md-12"><fieldset>{{ registration_form.full_name }}</fieldset>{{ registration_form.full_name.errors }}</div>
+                <div class="col-md-12"><fieldset>{{ registration_form.email }}</fieldset>{{ registration_form.email.errors }}</div>
+                <div class="col-md-12"><fieldset>{{ registration_form.phone }}</fieldset>{{ registration_form.phone.errors }}</div>
+                <div class="col-md-12"><fieldset>{{ registration_form.course }}</fieldset>{{ registration_form.course.errors }}</div>
+                <div class="col-md-12"><fieldset><button type="submit" class="button">Submit Registration</button></fieldset></div>
               </div>
             </form>
           </div>
@@ -448,28 +440,14 @@ https://templatemo.com/tm-557-grad-school
                 	
                     Please visit https://templatemo.com/contact page -->
                     
-          <form id="contact" action="" method="post">
+          <form id="contact-form" action="{% url 'home' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="contact">
             <div class="row">
-              <div class="col-md-6">
-                  <fieldset>
-                    <input name="name" type="text" class="form-control" id="name" placeholder="Your Name" required="">
-                  </fieldset>
-                </div>
-                <div class="col-md-6">
-                  <fieldset>
-                    <input name="email" type="text" class="form-control" id="email" placeholder="Your Email" required="">
-                  </fieldset>
-                </div>
-              <div class="col-md-12">
-                <fieldset>
-                  <textarea name="message" rows="6" class="form-control" id="message" placeholder="Your message..." required=""></textarea>
-                </fieldset>
-              </div>
-              <div class="col-md-12">
-                <fieldset>
-                  <button type="submit" id="form-submit" class="button">Send Message Now</button>
-                </fieldset>
-              </div>
+              <div class="col-md-6"><fieldset>{{ contact_form.name }}</fieldset>{{ contact_form.name.errors }}</div>
+              <div class="col-md-6"><fieldset>{{ contact_form.email }}</fieldset>{{ contact_form.email.errors }}</div>
+              <div class="col-md-12"><fieldset>{{ contact_form.message }}</fieldset>{{ contact_form.message.errors }}</div>
+              <div class="col-md-12"><fieldset><button type="submit" id="form-submit" class="button">Send Message Now</button></fieldset></div>
             </div>
           </form>
         </div>
