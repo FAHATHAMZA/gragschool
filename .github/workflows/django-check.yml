@@ -24,16 +24,5 @@ jobs:
         run: python manage.py check
       - name: Check migrations
         run: python manage.py makemigrations --check --dry-run
-      - name: Test homepage response
-        run: |
-          python - <<'PY'
-          import os
-          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "good.settings")
-          import django
-          django.setup()
-          from django.test import Client
-          response = Client(HTTP_HOST="localhost").get("/")
-          assert response.status_code == 200, f"Homepage returned {response.status_code}"
-          assert b"Grad School" in response.content, "Homepage content was not found"
-          print("Homepage test passed: HTTP 200")
-          PY
+      - name: Run automated tests
+        run: python manage.py test
