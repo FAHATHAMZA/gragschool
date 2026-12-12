@@ -6,6 +6,13 @@ from django.http import HttpResponse
 from .models import ContactMessage, Course, Student, StudentRegistration
 
 
+def safe_csv_value(value):
+    """Neutralize spreadsheet formulas in untrusted text fields."""
+    if isinstance(value, str) and value.lstrip(" \t\r\n")[:1] in {"=", "+", "-", "@", "\t", "\r"}:
+        return "'" + value
+    return value
+
+
 @admin.action(description="Export selected students as CSV")
 def export_students_csv(modeladmin, request, queryset):
     response = HttpResponse(content_type="text/csv")
@@ -14,11 +21,11 @@ def export_students_csv(modeladmin, request, queryset):
     writer.writerow(["Admission number", "Full name", "Email", "Phone", "Course", "Enrolled at", "Active"])
     for student in queryset.select_related("course"):
         writer.writerow([
-            student.admission_number,
-            student.full_name,
-            student.email,
-            student.phone,
-            student.course.name,
+            safe_csv_value(student.admission_number),
+            safe_csv_value(student.full_name),
+            safe_csv_value(student.email),
+            safe_csv_value(student.phone),
+            safe_csv_value(student.course.name),
             student.enrolled_at.isoformat(),
             "Yes" if student.is_active else "No",
         ])
@@ -33,10 +40,10 @@ def export_registrations_csv(modeladmin, request, queryset):
     writer.writerow(["Full name", "Email", "Phone", "Course", "Submitted at"])
     for registration in queryset:
         writer.writerow([
-            registration.full_name,
-            registration.email,
-            registration.phone,
-            registration.course,
+            safe_csv_value(registration.full_name),
+            safe_csv_value(registration.email),
+            safe_csv_value(registration.phone),
+            safe_csv_value(registration.course),
             registration.created_at.isoformat(),
         ])
     return response
@@ -50,9 +57,9 @@ def export_contact_messages_csv(modeladmin, request, queryset):
     writer.writerow(["Name", "Email", "Message", "Submitted at", "Read"])
     for message in queryset:
         writer.writerow([
-            message.name,
-            message.email,
-            message.message,
+            safe_csv_value(message.name),
+            safe_csv_value(message.email),
+            safe_csv_value(message.message),
             message.created_at.isoformat(),
             "Yes" if message.is_read else "No",
         ])
