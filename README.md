@@ -1,51 +1,79 @@
 # GRAGSCHOOL
 
-A Django-powered school website with public student registration, contact messages, course management, student records, a staff dashboard and CSV exports.
+GRAGSCHOOL is a Django-powered school website and student-management portfolio project. It includes public registration and contact forms, course and student records, a staff-only dashboard, Django Admin, CSV exports, automated tests, and production deployment configuration.
 
-## Setup
+## Features
+
+- Public homepage with student registration and contact forms.
+- Registration and contact submissions saved to the database.
+- Course records with unique course names and codes.
+- Student profiles with unique admission numbers and course relationships.
+- Staff-only dashboard with student, course, registration and message counts.
+- Django Admin search, filters and CSV export actions.
+- Automated Django checks and tests through GitHub Actions.
+- PostgreSQL support and WhiteNoise static-file serving for deployment.
+
+## Local setup (Windows PowerShell)
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+Copy-Item .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ for the public website, http://127.0.0.1:8000/dashboard/ for the staff dashboard, and http://127.0.0.1:8000/admin/ for Django administration.
+Open:
+- Public website: http://127.0.0.1:8000/
+- Staff dashboard: http://127.0.0.1:8000/dashboard/
+- Django Admin: http://127.0.0.1:8000/admin/
 
-## Student management
+Django does not automatically load the `.env` file. Set the variables in your terminal or hosting provider's environment settings. For local development, the default SQLite database is used when `DATABASE_URL` is not set.
 
-1. Sign in to Django Admin with a staff/superuser account.
-2. Create courses under **Courses**. Each course has a unique name and code, optional description and duration, a fee, and an active status.
-3. Add student records under **Students**, including a unique admission number and a course.
-4. The staff dashboard at `/dashboard/` shows student, course, registration and unread-message totals.
-5. Select student rows and use **Export selected students as CSV** to download student records.
+## Managing courses and students
 
-A course with enrolled students cannot be deleted; this protects historical student records.
+1. Sign in to Django Admin using a staff or superuser account.
+2. Create courses under **Courses**. Course names and codes must be unique.
+3. Add student records under **Students**, including a unique admission number and a selected course.
+4. Open `/dashboard/` to review summary counts and recent records.
+5. Select records in the relevant Admin list and choose a CSV export action.
 
-## Registration and contact enquiries
+Courses with enrolled students cannot be deleted, protecting existing student records.
 
-Public visitors can submit the homepage registration and contact forms. Submissions are stored in the database and can be reviewed in Django Admin. Registration and contact records can also be exported as CSV.
-
-## Tests
-
-Run the automated test suite with:
+## Automated checks
 
 ```powershell
-python manage.py test
-python manage.py makemigrations --check --dry-run
 python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
 ```
 
-## Deployment configuration
+## Deployment preparation
 
-Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` and `DJANGO_ALLOWED_HOSTS` in your hosting environment before deployment. Django does not load `.env` automatically. Do not deploy with the development fallback secret key or `DEBUG=True`.
+The repository includes a `Procfile` and `build.sh` for a Python-compatible host such as Render.
+
+Configure these environment variables in the hosting dashboard:
+
+- `DJANGO_SECRET_KEY`: a newly generated, private secret key.
+- `DJANGO_DEBUG`: set to `False`.
+- `DJANGO_ALLOWED_HOSTS`: your actual deployed hostname(s), comma-separated.
+- `DJANGO_CSRF_TRUSTED_ORIGINS`: full HTTPS origin(s), comma-separated, when required by your host.
+- `DATABASE_URL`: a managed PostgreSQL connection URL. Use persistent PostgreSQL for production; do not rely on a host's temporary filesystem for SQLite data.
+
+The build command is `bash build.sh`; the start command is `gunicorn good.wsgi:application`. The build collects static assets and applies migrations. Create the first administrator with the host's one-off shell using `python manage.py createsuperuser`.
+
+Optional SMTP settings (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL`) can be configured when email delivery is implemented. The current contact form stores messages in the database; it does not send email notifications.
+
+Do not commit real secrets, database credentials, or customer/student personal data. Before using this project with a real school, complete browser testing, privacy review, backups, monitoring and deployment-specific security checks.
 
 ## Project structure
 
 - `good/`: Django project configuration
-- `school/`: Django app, models, forms, admin, views and templates
+- `school/`: application models, forms, views, admin and tests
+- `school/templates/`: public homepage and staff dashboard
+- `school/migrations/`: database schema history
 - `static/`: frontend CSS, JavaScript, images, fonts and vendor assets
-- `.github/workflows/`: automated Django checks on GitHub Actions
+- `.github/workflows/`: automated checks on GitHub
