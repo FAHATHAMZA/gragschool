@@ -24,6 +24,9 @@ class HomePageTests(TestCase):
 
 
 class StudentRegistrationTests(TestCase):
+    def setUp(self):
+        Course.objects.create(name="Web Development", code="WEB101")
+
     def test_valid_registration_is_saved(self):
         response = self.client.post(
             reverse("home"),
