@@ -32,7 +32,7 @@ jobs:
           import django
           django.setup()
           from django.test import Client
-          response = Client().get("/")
+          response = Client(HTTP_HOST="localhost").get("/")
           assert response.status_code == 200, f"Homepage returned {response.status_code}"
           assert b"Grad School" in response.content, "Homepage content was not found"
           print("Homepage test passed: HTTP 200")
