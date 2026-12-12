@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
-from .admin import export_contact_messages_csv, export_registrations_csv, export_students_csv
+from .admin import export_contact_messages_csv, export_registrations_csv, export_students_csv, safe_csv_value
 from .models import ContactMessage, Course, Student, StudentRegistration
 
 
@@ -130,6 +130,12 @@ class StudentManagementTests(TestCase):
 
 
 class AdminCsvExportTests(TestCase):
+    def test_csv_formula_prefixes_are_neutralized(self):
+        for dangerous in ("=1+1", "+SUM(A1:A2)", "-1+2", "@SUM(A1)", "  =1+1", "\t=1+1"):
+            with self.subTest(value=dangerous):
+                self.assertEqual(safe_csv_value(dangerous), "'" + dangerous)
+        self.assertEqual(safe_csv_value("Amina Yusuf"), "Amina Yusuf")
+
     def setUp(self):
         self.factory = RequestFactory()
 
@@ -156,7 +162,7 @@ class AdminCsvExportTests(TestCase):
         message = ContactMessage.objects.create(
             name="Amina Yusuf",
             email="amina@example.com",
-            message="Please contact me.",
+            message="=HYPERLINK(\"https://example.com\",\"click\")",
         )
         response = export_contact_messages_csv(
             None,
@@ -167,4 +173,4 @@ class AdminCsvExportTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv")
         self.assertIn("contact-messages.csv", response["Content-Disposition"])
-        self.assertIn("Please contact me.", response.content.decode())
+        self.assertIn("'=HYPERLINK", response.content.decode())
