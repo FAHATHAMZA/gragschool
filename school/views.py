@@ -35,6 +35,7 @@ def home(request):
         {
             "registration_form": registration_form,
             "contact_form": contact_form,
+            "active_courses": Course.objects.filter(is_active=True),
         },
     )
 
