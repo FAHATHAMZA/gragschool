@@ -1,8 +1,9 @@
+from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
-from .admin import export_contact_messages_csv, export_registrations_csv
-from .models import ContactMessage, StudentRegistration
+from .admin import export_contact_messages_csv, export_registrations_csv, export_students_csv
+from .models import ContactMessage, Course, Student, StudentRegistration
 
 
 class HomePageTests(TestCase):
@@ -78,6 +79,51 @@ class ContactMessageTests(TestCase):
             },
         )
         self.assertEqual(ContactMessage.objects.count(), 0)
+
+
+class StudentManagementTests(TestCase):
+    def setUp(self):
+        self.course = Course.objects.create(name="Web Development", code="WEB101", duration="6 months", fee="50000")
+        self.student = Student.objects.create(
+            admission_number="GR-2026-001",
+            full_name="Amina Yusuf",
+            email="amina@example.com",
+            phone="08012345678",
+            course=self.course,
+        )
+
+    def test_student_is_linked_to_course(self):
+        self.assertEqual(self.student.course, self.course)
+        self.assertEqual(self.course.students.count(), 1)
+
+    def test_course_cannot_be_deleted_while_students_are_enrolled(self):
+        from django.db.models import ProtectedError
+
+        with self.assertRaises(ProtectedError):
+            self.course.delete()
+
+    def test_staff_dashboard_shows_management_counts(self):
+        user = get_user_model().objects.create_user(username="staff", password="Strong-test-password-123", is_staff=True)
+        self.client.force_login(user)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Student Management Dashboard")
+        self.assertEqual(response.context["student_count"], 1)
+        self.assertEqual(response.context["course_count"], 1)
+
+    def test_dashboard_requires_staff_login(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response.url)
+
+    def test_student_export_returns_csv(self):
+        response = export_students_csv(
+            None,
+            RequestFactory().get("/admin/"),
+            Student.objects.filter(pk=self.student.pk),
+        )
+        self.assertEqual(response["Content-Type"], "text/csv")
+        self.assertIn("Amina Yusuf", response.content.decode())
 
 
 class AdminCsvExportTests(TestCase):
