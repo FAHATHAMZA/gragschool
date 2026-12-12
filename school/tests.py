@@ -1,6 +1,7 @@
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
+from .admin import export_contact_messages_csv, export_registrations_csv
 from .models import ContactMessage, StudentRegistration
 
 
@@ -77,3 +78,44 @@ class ContactMessageTests(TestCase):
             },
         )
         self.assertEqual(ContactMessage.objects.count(), 0)
+
+
+class AdminCsvExportTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_registration_export_returns_csv(self):
+        registration = StudentRegistration.objects.create(
+            full_name="Amina Yusuf",
+            email="amina@example.com",
+            phone="08012345678",
+            course="Web Development",
+        )
+        response = export_registrations_csv(
+            None,
+            self.factory.get("/admin/"),
+            StudentRegistration.objects.filter(pk=registration.pk),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv")
+        self.assertIn("student-registrations.csv", response["Content-Disposition"])
+        self.assertIn("Amina Yusuf", response.content.decode())
+        self.assertIn("amina@example.com", response.content.decode())
+
+    def test_contact_message_export_returns_csv(self):
+        message = ContactMessage.objects.create(
+            name="Amina Yusuf",
+            email="amina@example.com",
+            message="Please contact me.",
+        )
+        response = export_contact_messages_csv(
+            None,
+            self.factory.get("/admin/"),
+            ContactMessage.objects.filter(pk=message.pk),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv")
+        self.assertIn("contact-messages.csv", response["Content-Disposition"])
+        self.assertIn("Please contact me.", response.content.decode())
