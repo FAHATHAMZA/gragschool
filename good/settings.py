@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -10,6 +11,11 @@ SECRET_KEY = os.environ.get(
     "django-insecure-local-development-only-change-me",
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
+if not DEBUG and SECRET_KEY == "django-insecure-local-development-only-change-me":
+    raise ImproperlyConfigured(
+        "Set DJANGO_SECRET_KEY to a unique, secure value when DEBUG is False."
+    )
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -85,7 +91,7 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
