@@ -3,7 +3,26 @@ import csv
 from django.contrib import admin
 from django.http import HttpResponse
 
-from .models import ContactMessage, StudentRegistration
+from .models import ContactMessage, Course, Student, StudentRegistration
+
+
+@admin.action(description="Export selected students as CSV")
+def export_students_csv(modeladmin, request, queryset):
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="students.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Admission number", "Full name", "Email", "Phone", "Course", "Enrolled at", "Active"])
+    for student in queryset.select_related("course"):
+        writer.writerow([
+            student.admission_number,
+            student.full_name,
+            student.email,
+            student.phone,
+            student.course.name,
+            student.enrolled_at.isoformat(),
+            "Yes" if student.is_active else "No",
+        ])
+    return response
 
 
 @admin.action(description="Export selected registrations as CSV")
@@ -38,6 +57,23 @@ def export_contact_messages_csv(modeladmin, request, queryset):
             "Yes" if message.is_read else "No",
         ])
     return response
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ("name", "code", "duration", "fee", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "code")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ("admission_number", "full_name", "course", "email", "phone", "is_active")
+    list_filter = ("course", "is_active", "enrolled_at")
+    search_fields = ("admission_number", "full_name", "email", "phone")
+    readonly_fields = ("enrolled_at",)
+    actions = (export_students_csv,)
 
 
 @admin.register(StudentRegistration)
