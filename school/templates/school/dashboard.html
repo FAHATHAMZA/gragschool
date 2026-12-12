@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management Dashboard | GRAGSCHOOL</title>
+    <style>
+        :root { color-scheme: light; --ink: #172b4d; --muted: #64748b; --green: #16845b; --line: #e5eaf0; --surface: #f5f8f7; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; color: var(--ink); background: var(--surface); }
+        .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 5%; background:#fff; border-bottom:1px solid var(--line); }
+        .brand { font-weight:800; letter-spacing:.04em; color:var(--green); }
+        .topbar a, .action { color:var(--green); text-decoration:none; font-weight:700; }
+        main { max-width:1180px; margin:36px auto; padding:0 22px; }
+        h1 { margin:0 0 8px; font-size:clamp(25px,4vw,34px); }
+        .muted { color:var(--muted); }
+        .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin:26px 0; }
+        .card, .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 5px 18px rgba(20,40,60,.04); }
+        .stat-label { color:var(--muted); font-size:14px; }
+        .stat-number { display:block; font-size:32px; font-weight:800; margin-top:8px; }
+        .columns { display:grid; grid-template-columns:1.4fr 1fr; gap:18px; }
+        h2 { font-size:19px; margin:0 0 16px; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        th,td { text-align:left; padding:12px 8px; border-bottom:1px solid var(--line); }
+        th { color:var(--muted); font-weight:700; }
+        .actions { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 26px; }
+        .action { display:inline-block; padding:11px 15px; border:1px solid #cce6d9; border-radius:9px; background:#effaf4; }
+        @media(max-width:760px) { .columns { grid-template-columns:1fr; } .topbar { padding:16px 22px; } main { margin:25px auto; } .table-wrap { overflow-x:auto; } }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">GRAGSCHOOL</div>
+    <a href="{% url 'admin:index' %}">Open Django Admin →</a>
+</header>
+<main>
+    <h1>Student Management Dashboard</h1>
+    <p class="muted">A quick overview of students, courses and incoming enquiries.</p>
+    <nav class="actions">
+        <a class="action" href="{% url 'admin:school_student_add' %}">+ Add student</a>
+        <a class="action" href="{% url 'admin:school_course_add' %}">+ Add course</a>
+        <a class="action" href="{% url 'admin:school_student_changelist' %}">Manage students</a>
+        <a class="action" href="{% url 'admin:school_course_changelist' %}">Manage courses</a>
+    </nav>
+    <section class="stats">
+        <article class="card"><span class="stat-label">All students</span><strong class="stat-number">{{ student_count }}</strong></article>
+        <article class="card"><span class="stat-label">Active students</span><strong class="stat-number">{{ active_student_count }}</strong></article>
+        <article class="card"><span class="stat-label">Courses</span><strong class="stat-number">{{ course_count }}</strong><span class="muted">{{ active_course_count }} active</span></article>
+        <article class="card"><span class="stat-label">Registration enquiries</span><strong class="stat-number">{{ registration_count }}</strong></article>
+        <article class="card"><span class="stat-label">Unread messages</span><strong class="stat-number">{{ unread_message_count }}</strong></article>
+    </section>
+    <section class="columns">
+        <article class="panel">
+            <h2>Recent students</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Admission no.</th><th>Student</th><th>Course</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for student in recent_students %}
+                        <tr><td>{{ student.admission_number }}</td><td>{{ student.full_name }}</td><td>{{ student.course.name }}</td><td>{% if student.is_active %}Active{% else %}Inactive{% endif %}</td></tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="muted">No student records yet. Add your first student from the button above.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+        <article class="panel">
+            <h2>Latest registration enquiries</h2>
+            {% for registration in recent_registrations %}
+                <p><strong>{{ registration.full_name }}</strong><br><span class="muted">{{ registration.course|default:"Course not specified" }} · {{ registration.created_at|date:"d M Y" }}</span></p>
+            {% empty %}
+                <p class="muted">No registration enquiries yet.</p>
+            {% endfor %}
+            <a class="action" href="{% url 'admin:school_studentregistration_changelist' %}">View all enquiries</a>
+        </article>
+    </section>
+</main>
+</body>
+</html>
